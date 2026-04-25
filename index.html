@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Mood Café & Restaurant — Self-Order Kiosk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500;600&family=Caveat:wght@400;600;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="customer.css"/>
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div id="loader">
+  <div class="loader-inner">
+    <div class="loader-cup">☕</div>
+    <div class="loader-text">Mood Café & Restaurant</div>
+    <div class="loader-sub">Welcome, we're getting ready for you…</div>
+    <div class="loader-bar"><div class="loader-fill"></div></div>
+  </div>
+</div>
+
+<!-- WELCOME / CHECK-IN SCREEN -->
+<div id="welcomeScreen" class="screen-overlay hidden">
+  <div class="welcome-card">
+    <div class="welcome-logo">☕</div>
+    <h1 class="welcome-title">Welcome to<br/><em>Mood Café</em></h1>
+    <p class="welcome-sub">Tell us your name so we can personalize your experience — or order as a guest.</p>
+    <div class="form-group">
+      <label>Your Name</label>
+      <input type="text" id="custNameInput" placeholder="e.g. Maria Santos..." autocomplete="off"/>
+    </div>
+    <button class="btn-primary btn-full" onclick="startSession()">Let's Go ✦</button>
+    <button class="btn-ghost btn-full" onclick="startSession(true)">Continue as Guest</button>
+    <div class="welcome-footer">
+      <span>☀️ Open 7am–10pm daily</span>
+      <span>·</span>
+      <span>⭐ Loyalty rewards at 10 visits</span>
+    </div>
+  </div>
+</div>
+
+<!-- NUTRITION MODAL -->
+<div id="nutritionModal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-icon">🥗</span>
+      <h2 id="nutModalName">Item Nutrition</h2>
+    </div>
+    <div id="nutModalContent"></div>
+    <button class="btn-primary btn-full" onclick="closeModal('nutritionModal')" style="margin-top:20px">Close</button>
+  </div>
+</div>
+
+<!-- RECEIPT MODAL -->
+<div id="receiptModal" class="modal-overlay hidden">
+  <div class="modal-box receipt-box">
+    <div class="receipt-header">
+      <div class="receipt-logo">☕</div>
+      <h2>G-4 Mood Café</h2>
+      <p class="receipt-subtitle">Official Receipt</p>
+    </div>
+    <div id="receiptContent"></div>
+    <div class="modal-actions" style="margin-top:20px">
+      <button class="btn-secondary" onclick="afterReceipt()">Done</button>
+      <button class="btn-primary" onclick="window.print()">🖨️ Print</button>
+    </div>
+  </div>
+</div>
+
+<!-- FEEDBACK MODAL -->
+<div id="feedbackModal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-icon">⭐</span>
+      <h2>How was your order?</h2>
+      <p>We'd love to hear from you</p>
+    </div>
+    <div class="form-group">
+      <label>Rating</label>
+      <div class="star-row" id="starRow">
+        <button class="star-btn" onclick="setFeedbackStar(1)">★</button>
+        <button class="star-btn" onclick="setFeedbackStar(2)">★</button>
+        <button class="star-btn" onclick="setFeedbackStar(3)">★</button>
+        <button class="star-btn" onclick="setFeedbackStar(4)">★</button>
+        <button class="star-btn" onclick="setFeedbackStar(5)">★</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Comment (optional)</label>
+      <input type="text" id="feedbackComment" placeholder="Tell us about your experience..."/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeFeedback()">Skip</button>
+      <button class="btn-primary" onclick="submitFeedback()">Submit ✦</button>
+    </div>
+  </div>
+</div>
+
+<!-- THANK YOU MODAL -->
+<div id="thankYouModal" class="modal-overlay hidden">
+  <div class="modal-box thankyou-box">
+    <div class="ty-icon">🎉</div>
+    <h2 class="ty-title">Thank you!</h2>
+    <p class="ty-sub" id="tyMessage">Your order has been received. Our team is preparing it with love ☕</p>
+    <div id="tyLoyalty" class="ty-loyalty hidden"></div>
+    <button class="btn-primary btn-full" onclick="resetSession()" style="margin-top:24px">New Order</button>
+  </div>
+</div>
+
+<!-- MOODBOT CHATBOT -->
+<div id="chatbotPanel" class="chatbot-panel hidden">
+  <div class="chatbot-header">
+    <span>🤖 MoodBot</span>
+    <button onclick="toggleChatbot()">✕</button>
+  </div>
+  <div id="chatMessages" class="chat-messages">
+    <div class="chat-msg bot">
+      <span class="chat-avatar">🤖</span>
+      <div class="chat-bubble">Hey! I'm MoodBot 😊 I can help you pick a meal based on your mood, allergies, or cravings. What are you in the mood for?</div>
+    </div>
+  </div>
+  <div class="chat-input-row">
+    <input type="text" id="chatInput" placeholder="Ask me anything..." onkeydown="if(event.key==='Enter') sendChat()"/>
+    <button onclick="sendChat()">➤</button>
+  </div>
+</div>
+<button id="chatbotBtn" class="chatbot-fab" onclick="toggleChatbot()">🤖</button>
+
+<!-- CART DRAWER -->
+<div id="cartDrawer" class="cart-drawer hidden">
+  <div class="cart-drawer-header">
+    <h3>Your Order</h3>
+    <button onclick="toggleCart()">✕</button>
+  </div>
+  <div id="drawerCartItems" class="drawer-cart-items">
+    <div class="cart-empty">🛒 Your cart is empty.<br/><small>Pick a mood combo or browse the menu.</small></div>
+  </div>
+  <div class="drawer-summary">
+    <div class="sum-row"><span>Subtotal</span><span id="drawerSubtotal">₱0.00</span></div>
+    <div class="sum-row" id="drawerDiscRow" style="display:none;color:#7a9e7e"><span>🌟 Special Discount</span><span id="drawerDisc">-₱0.00</span></div>
+    <div class="sum-row"><span>VAT (12%)</span><span id="drawerTax">₱0.00</span></div>
+    <div class="sum-row total-row"><span>Total</span><span id="drawerTotal">₱0.00</span></div>
+    <div id="loyaltyBanner" class="loyalty-banner hidden">⭐ Loyalty member — free size upgrade!</div>
+    <button class="btn-primary btn-full" id="checkoutBtn" onclick="checkout()" disabled>Place Order</button>
+    <button class="btn-ghost btn-full" onclick="clearCart()" style="margin-top:8px">Clear Cart</button>
+  </div>
+</div>
+<div id="cartOverlay" class="cart-overlay hidden" onclick="toggleCart()"></div>
+
+<!-- MAIN APP -->
+<div id="app" class="hidden">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-logo">☕</span>
+      <span class="topbar-brand">Mood Café</span>
+    </div>
+    <nav class="topbar-nav">
+      <button class="nav-btn active" data-page="order" onclick="navigateTo('order')">Order</button>
+      <button class="nav-btn" data-page="menu" onclick="navigateTo('menu')">Menu</button>
+      <button class="nav-btn" data-page="myorders" onclick="navigateTo('myorders')">My Orders</button>
+    </nav>
+    <div class="topbar-right">
+      <div class="topbar-customer">
+        <span class="cust-avatar">👤</span>
+        <div class="cust-info">
+          <span id="topbarCustName">Guest</span>
+          <span id="loyaltyTag" class="loyalty-tag hidden">⭐ Loyal Member</span>
+        </div>
+      </div>
+      <button class="cart-btn" onclick="toggleCart()">
+        🛒 <span id="cartBadge" class="cart-badge hidden">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- PAGES -->
+  <main class="page-container">
+
+    <!-- ===== ORDER PAGE ===== -->
+    <div id="page-order" class="page active">
+
+      <!-- DAILY SPECIAL BANNER -->
+      <div id="dailySpecialBanner" class="daily-special-banner hidden">
+        <span class="special-icon">🌟</span>
+        <div class="special-text">
+          <div class="special-label">Today's Special</div>
+          <div class="special-desc" id="specialBannerDesc">—</div>
+        </div>
+        <div class="special-discount" id="specialBannerDiscount">—% OFF</div>
+      </div>
+
+      <!-- HERO -->
+      <div class="page-hero">
+        <div class="hero-inner">
+          <div class="hero-greeting" id="heroGreeting">Good day!</div>
+          <h1 class="hero-title">How are you <em>feeling</em> today?</h1>
+          <p class="hero-sub">Let your mood guide your perfect meal. ✦</p>
+        </div>
+        <div class="hero-deco">✦</div>
+      </div>
+
+      <!-- MOOD SELECTOR -->
+      <section class="mood-section">
+        <div class="section-label">Step 1 — Pick Your Mood</div>
+        <div class="mood-text-row">
+          <input type="text" id="moodTextInput" placeholder="Or describe how you feel… e.g. 'I feel tired and stressed'" oninput="detectMoodLive(this.value)"/>
+          <span id="moodDetected" class="mood-detected-badge hidden"></span>
+        </div>
+        <div class="mood-grid" id="moodGrid"></div>
+      </section>
+
+      <!-- COMBO OPTIONS -->
+      <section class="combo-section hidden" id="comboSection">
+        <div class="section-label">Step 2 — Choose Your Combo</div>
+        <div class="combo-cards" id="comboCards"></div>
+      </section>
+
+      <!-- QUICK ADD SECTION -->
+      <section class="quickadd-section">
+        <div class="section-label">Add-Ons & Extras</div>
+        <p class="section-hint">Want something extra? Browse our full <button class="inline-link" onclick="navigateTo('menu')">menu ↗</button></p>
+        <div class="quickadd-grid" id="quickaddGrid"></div>
+      </section>
+
+    </div>
+
+    <!-- ===== MENU PAGE ===== -->
+    <div id="page-menu" class="page hidden">
+      <div class="page-title-row">
+        <h2 class="page-title">Full Menu</h2>
+        <div class="menu-controls">
+          <input type="text" id="menuSearch" placeholder="Search items..." oninput="filterMenu()"/>
+          <select id="dietFilter" onchange="filterMenu()">
+            <option value="">All Items</option>
+            <option value="vegan">🌱 Vegan</option>
+            <option value="vegetarian">🥦 Vegetarian</option>
+            <option value="gluten-free">🌾 Gluten-Free</option>
+            <option value="low-cal">🔥 Low-Cal</option>
+          </select>
+          <select id="categoryFilter" onchange="filterMenu()">
+            <option value="">All Categories</option>
+          </select>
+        </div>
+      </div>
+      <div class="menu-grid" id="menuGrid"></div>
+    </div>
+
+    <!-- ===== MY ORDERS PAGE ===== -->
+    <div id="page-myorders" class="page hidden">
+      <h2 class="page-title">My Orders</h2>
+      <div id="myOrdersContent"></div>
+    </div>
+
+  </main>
+</div>
+
+<script src="customer.js"></script>
+</body>
+</html>
